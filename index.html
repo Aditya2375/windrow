@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Windrow, a compost planner for one household</title>
+<meta name="description" content="Work out the browns, the water and the bin before you build the pile. Windrow models a household compost batch day by day and predicts when it will finish.">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f4efe3'/%3E%3Cpath d='M6 24h20L23 10H9z' fill='%233f5136'/%3E%3C/svg%3E">
+</head>
+<body>
+
+<header class="masthead">
+  <div class="wrap">
+    <p class="kicker">Household waste <span>/</span> batch planning</p>
+    <h1>Windrow</h1>
+    <p class="lede">Most home compost piles fail on three numbers: the carbon to nitrogen ratio, the moisture, and how much air the pile can hold. This takes what your kitchen actually throws out, works out the browns and the water that put those numbers where they need to be, then runs the pile forward day by day so you know when it will finish.</p>
+    <p class="fine">Runs entirely in this browser. No account, no server, nothing leaves the page.</p>
+  </div>
+</header>
+
+<nav class="index" aria-label="Sections">
+  <div class="wrap">
+    <a href="#household" data-tab="household"><span>01</span> Household</a>
+    <a href="#recipe" data-tab="recipe"><span>02</span> Recipe</a>
+    <a href="#timeline" data-tab="timeline"><span>03</span> Timeline</a>
+    <a href="#log" data-tab="log"><span>04</span> Log</a>
+    <a href="#method" data-tab="method"><span>05</span> Method</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<!-- 01 ---------------------------------------------------------------- -->
+<section id="household" class="panel">
+  <header class="panel-head">
+    <h2><span>01</span> What the house throws out</h2>
+    <p>Count a normal week in kilos. The wet, green things are the fuel; the dry, brown things are the carbon that keeps the pile from going sour. Fill in the greens and the planner works out the browns for you.</p>
+  </header>
+
+  <div class="presets" role="group" aria-label="Starting points">
+    <span class="label">Start from</span>
+    <button type="button" class="chip" data-preset="flat">A three person flat</button>
+    <button type="button" class="chip" data-preset="family">A family of five</button>
+    <button type="button" class="chip" data-preset="mess">A hostel mess</button>
+    <button type="button" class="chip" data-preset="clear">Clear</button>
+  </div>
+
+  <table class="entry">
+    <thead>
+      <tr><th scope="col">Green material</th><th scope="col" class="num">kg per week</th><th scope="col" class="num">C:N</th><th scope="col" class="num">Water</th></tr>
+    </thead>
+    <tbody id="streams"></tbody>
+  </table>
+
+  <div class="row-2">
+    <div class="field">
+      <label for="brown">Browns you have</label>
+      <select id="brown"></select>
+      <p class="hint">Whatever is dry and free: leaves from the street, cardboard boxes, shredded paper, sawdust from a carpenter.</p>
+    </div>
+    <div class="field">
+      <label for="weeks">Weeks to fill the bin</label>
+      <input id="weeks" type="number" min="3" max="12" step="1" value="6" inputmode="numeric">
+      <p class="hint">You add to the bin every week, then close it and let the batch finish. Longer filling means a bigger, hotter pile.</p>
+    </div>
+  </div>
+
+  <p class="readout" id="household-readout"></p>
+
+  <p class="note">Wet waste is about half of what an Indian household throws out by weight. Anything that was recently alive goes in the green list; plastic, glass, and cooked food swimming in oil do not.</p>
+</section>
+
+<!-- 02 ---------------------------------------------------------------- -->
+<section id="recipe" class="panel">
+  <header class="panel-head">
+    <h2><span>02</span> The recipe</h2>
+    <p>Two numbers decide whether a pile works: carbon to nitrogen around 30 to 1, and moisture around 55 percent. Both are set by how much brown you add to the greens. The planner solves for the browns, then for the water that is left over.</p>
+  </header>
+
+  <div class="figures" id="figures"></div>
+
+  <div class="row-2">
+    <div class="card">
+      <h3>Per week, as you fill the bin</h3>
+      <ul class="steps" id="weekly-steps"></ul>
+    </div>
+    <div class="card">
+      <h3>The batch when the bin closes</h3>
+      <dl class="stats" id="batch-stats"></dl>
+    </div>
+  </div>
+
+  <h3 class="sub">Browns, by what you have</h3>
+  <table class="entry compact">
+    <thead><tr><th scope="col">Brown</th><th scope="col" class="num">C:N</th><th scope="col" class="num">kg per week</th><th scope="col" class="num">for the batch</th></tr></thead>
+    <tbody id="alternatives"></tbody>
+  </table>
+  <p class="hint">Cardboard and sawdust are stronger carbon than leaves, so you need less of them. Sawdust breaks down slowly; keep it under a fifth of the pile.</p>
+
+  <div id="warnings" class="warnings"></div>
+
+  <div class="card flat">
+    <h3>Keep out of a home pile</h3>
+    <p>Meat, fish, dairy, and food swimming in oil. They smell, they pull rats, and a home pile does not get hot enough for long enough to be sure about them. Cooked food without oil can go in if you bury it in the middle and cover it with browns. Eggshells, tea leaves, coffee grounds, hair, and flowers are all fine.</p>
+  </div>
+
+  <div class="actions">
+    <button type="button" class="solid" id="print-plan">Print the plan</button>
+    <span class="hint">Gives you one sheet for the wall next to the bin.</span>
+  </div>
+</section>
+
+<!-- 03 ---------------------------------------------------------------- -->
+<section id="timeline" class="panel">
+  <header class="panel-head">
+    <h2><span>03</span> What the pile does</h2>
+    <p>This is the model running the batch forward. The line is the middle of the pile: it should climb past 45 degrees within a few days, hold there while the easy material is eaten, then fall back to air temperature as the compost cures.</p>
+  </header>
+
+  <div class="figures small" id="sim-figures"></div>
+
+  <figure class="chart">
+    <div id="chart"></div>
+    <figcaption>
+      <span class="key temp">Pile temperature, °C</span>
+      <span class="key moist">Moisture, %</span>
+      <span class="key turn">Turn</span>
+      <span class="key band">Thermophilic, 45 to 65 °C</span>
+    </figcaption>
+  </figure>
+
+  <div class="row-2">
+    <div class="card">
+      <h3>The pile on day <span id="scrub-day" class="mono">0</span></h3>
+      <div id="pile"></div>
+      <label class="scrubber" for="scrub"><span>Drag through the batch</span>
+        <input id="scrub" type="range" min="0" max="150" value="0" step="1">
+      </label>
+      <dl class="stats" id="scrub-stats"></dl>
+    </div>
+    <div class="card">
+      <h3>Turning</h3>
+      <p id="turn-line"></p>
+      <p class="turn-list" id="turn-days"></p>
+      <p class="hint">A turn means moving what was outside into the middle and what was middle to the outside. It puts air back in and knocks the temperature down for a day.</p>
+      <h3 class="sub">Air temperature</h3>
+      <label class="scrubber" for="ambient"><span>Outside, <b id="ambient-label" class="mono">26 °C</b></span>
+        <input id="ambient" type="range" min="10" max="35" value="26" step="1">
+      </label>
+      <p class="hint" id="ambient-note"></p>
+    </div>
+  </div>
+</section>
+
+<!-- 04 ---------------------------------------------------------------- -->
+<section id="log" class="panel">
+  <header class="panel-head">
+    <h2><span>04</span> The log</h2>
+    <p>Stick a thermometer into the middle of the pile once a week and write down what it says. The planner compares each reading with what it predicted and names the one thing to change.</p>
+  </header>
+
+  <form id="log-form" class="log-form">
+    <div class="field">
+      <label for="log-day">Day</label>
+      <input id="log-day" type="number" min="0" max="200" step="1" required inputmode="numeric">
+    </div>
+    <div class="field">
+      <label for="log-temp">Temperature, °C</label>
+      <input id="log-temp" type="number" min="0" max="90" step="1" required inputmode="numeric">
+    </div>
+    <div class="field">
+      <label for="log-moisture">Moisture, %</label>
+      <input id="log-moisture" type="number" min="0" max="100" step="1" inputmode="numeric" placeholder="optional">
+    </div>
+    <div class="field">
+      <label for="log-smell">Smell</label>
+      <select id="log-smell">
+        <option value="earthy">Earthy, like forest floor</option>
+        <option value="none">Nothing much</option>
+        <option value="ammonia">Sharp, like ammonia</option>
+        <option value="rotten">Rotten, like a drain</option>
+      </select>
+    </div>
+    <div class="field grow">
+      <label for="log-note">Note</label>
+      <input id="log-note" type="text" maxlength="120" placeholder="optional">
+    </div>
+    <button type="submit" class="solid">Add the reading</button>
+  </form>
+
+  <div id="log-out"></div>
+</section>
+
+<!-- 05 ---------------------------------------------------------------- -->
+<section id="method" class="panel">
+  <header class="panel-head">
+    <h2><span>05</span> How it works, and what it does not do</h2>
+    <p>Every number on this page comes from the model below, which is about a page of arithmetic. Nothing is hidden behind a service.</p>
+  </header>
+
+  <div class="method">
+    <h3>The pile is three pools</h3>
+    <p>Dry matter goes into three pools: readily degradable (sugars, starches, fruit), slowly degradable (cellulose, paper, leaves), and resistant (lignin, wood, shells). Each decays at its own first order rate, so the pile eats the easy material in the first fortnight and spends the next two months on the rest. That is why the temperature curve has a hump and then a long tail.</p>
+
+    <h3>Heat is made and lost</h3>
+    <p>Each kilo of carbon oxidised releases about 20 megajoules. The pile loses heat through its surface in proportion to its area and to how much warmer it is than the air. A bigger pile has less surface for its mass, which is why a small bin stays cold no matter what you put in it. Turning knocks the temperature down and refills the air spaces.</p>
+
+    <h3>The two equations</h3>
+    <pre class="math">carbon to nitrogen
+  (C + c·x) / (N + n·x) = 30          x = (C − 30·N) / (30·n − c)
+
+moisture
+  (W + w) / (M + x + w) = 0.55        w = (0.55·(M + x) − W) / (1 − 0.55)
+
+C, N, W, M are carbon, nitrogen, water and wet mass in the greens
+c, n are carbon and nitrogen per kilo of the chosen brown
+x is the brown to add, w the water</pre>
+    <p>Water does not move the ratio, so the ratio is solved first. If the answer for water comes out negative the mix is already too wet, and the planner works out the extra browns that would soak it up instead.</p>
+
+    <h3>What is measured, what is calibrated</h3>
+    <p>The carbon to nitrogen ratios and moisture contents of the materials are typical values from the standard composting references. The decay rates, the heat transfer coefficient and the share of heat spent evaporating water are calibrated: they are set so a normal household batch behaves the way backyard piles are reported to behave. They are not measurements of your pile.</p>
+
+    <h3>What it does not do</h3>
+    <ul class="plain">
+      <li>It does not promise the pile gets hot enough to kill weed seeds and pathogens. That needs 55 °C held for three days across the whole batch, and a home bin rarely manages it evenly.</li>
+      <li>It does not model rain, pests, leachate, or the difference between a shaded corner and a terrace in the sun.</li>
+      <li>It uses one C:N and one moisture figure per material. A real sack of peels is a range.</li>
+      <li>It treats turning as perfect mixing. In practice the outside of a pile is always a little behind the middle.</li>
+    </ul>
+
+    <h3>How you would know it worked</h3>
+    <p>Two numbers, both recorded in the log. First, the gap between the predicted and the measured temperature over the first three weeks; if the pile never reaches 45 °C the model and the pile disagree about something you can see. Second, the day the batch is ready against the day predicted. A household running this for a season should end up with a prediction error under about a fortnight and a bin of finished compost instead of a bin of wet scraps.</p>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>Windrow. <span class="mono">MIT</span> licence, source at <a href="https://github.com/Aditya2375/windrow">github.com/Aditya2375/windrow</a>.</p>
+    <p class="fine">Built for the Rethinking Waste track of Arbiter Hacks V1.</p>
+  </div>
+</footer>
+
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

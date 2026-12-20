@@ -490,11 +490,15 @@
   }
 
   function mix(a, b, t) {
-    function hex(c) {
-      if (c.charAt(0) !== '#') return [0, 0, 0];
-      return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+    function parse(c) {
+      if (c.charAt(0) === '#') {
+        return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+      }
+      var m = c.match(/rgba?\(([^)]+)\)/);
+      if (m) return m[1].split(',').slice(0, 3).map(function (v) { return Math.round(parseFloat(v)); });
+      return [0, 0, 0];
     }
-    var A = hex(a), B = hex(b);
+    var A = parse(a), B = parse(b);
     var out = A.map(function (v, i) { return Math.round(v + (B[i] - v) * t); });
     return 'rgb(' + out.join(',') + ')';
   }
